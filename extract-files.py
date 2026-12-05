@@ -79,7 +79,15 @@ blob_fixups: blob_fixups_user_type = {
     # The stock vibrator HAL serves IVibrator/xiaomi instead of IVibrator/default (same-length
     # instance name); vibratorfeature-wrapper serves IVibrator/default on top of it
     'odm/bin/hw/vendor.xiaomi.hardware.vibratorfeature.service': blob_fixup()
-        .binary_regex_replace(rb'/default\x00', b'/xiaomi\x00\x00'),
+        .binary_regex_replace(rb'/default\x00', b'/xiaomi\x00\x00')
+        # perform() raises every effect amplitude up to 0.3 before VibratorCL::setAmplitude
+        # (fcmp d0, d1; b.le -> 0.3f). Lower the threshold from 0.3 to ~0.0003 (movk 0x3fd3 ->
+        # 0x3f33): soft requests (slider textures) are played as requested, and the light
+        # strength, which the HAL maps to 0.0, still plays at 0.3.
+        .sig_replace(
+            'E8 E7 00 B2 00 C0 22 1E 68 FA E7 F2 01 01 67 9E 00 20 61 1E AD 00 00 54',
+            'E8 E7 00 B2 00 C0 22 1E 68 E6 E7 F2',
+        ),
     'odm/etc/vintf/manifest/vendor.xiaomi.hardware.vibratorfeature.service.xml': blob_fixup()
         .regex_replace(r'<hal format="aidl" override="true">', '<hal format="aidl">')
         .regex_replace(r'IVibrator/default', 'IVibrator/xiaomi'),
