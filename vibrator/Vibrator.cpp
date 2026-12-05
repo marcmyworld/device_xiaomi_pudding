@@ -92,14 +92,13 @@ EffectStrength pctToEffectStrength(int32_t pct) {
     return EffectStrength::STRONG;
 }
 
-// Gain model: every request is reduced to an intensity in [0, 1] and played at
-//     gain = kMinGainPct + (ceiling - kMinGainPct) * intensity
+// Gain model, as in the QTI vibrator HAL (VibratorCL plays a composed primitive at amplitude =
+// scale): every request is reduced to an intensity in [0, 1] and played at
+//     gain = ceiling * intensity
 // where the ceiling is the gain of its category at full intensity (the category's maximum
-// strength in the profile). The scale of composed primitives and the strength of prebaked
-// effects are followed continuously; a lower ceiling compresses the range instead of clipping
-// it, so softer requests always stay softer.
-// kMinGainPct is the light strength of the stock HAL, the lowest gain its waveforms are tuned for.
-constexpr int32_t kMinGainPct = VibratorConfig::STRENGTH_LIGHT;
+// strength in the profile). The scale of composed primitives is followed continuously down to
+// the softest request; prebaked strengths keep their stock levels (30, 50 and 100 % of the
+// ceiling). A lower ceiling scales the whole range down, so softer requests always stay softer.
 constexpr int32_t kMaxGainPct = VibratorConfig::STRENGTH_STRONG;
 
 // Ceiling of a category, or nullopt when the category is switched off (STRENGTH_OFF).
@@ -111,20 +110,27 @@ std::optional<int32_t> categoryCeilingPct(int32_t maxStrengthPct) {
 
 int32_t intensityToGainPct(float intensity, int32_t ceilingPct) {
     const float clamped = std::clamp(intensity, 0.0f, 1.0f);
-    return static_cast<int32_t>(
-            std::lround(kMinGainPct + static_cast<float>(ceilingPct - kMinGainPct) * clamped));
+    return static_cast<int32_t>(std::lround(static_cast<float>(ceilingPct) * clamped));
 }
 
-// Intensity of a prebaked strength, chosen so that LIGHT, MEDIUM and STRONG keep the stock
-// gains (30, 50 and 100 %) under a full ceiling.
 float strengthToIntensity(EffectStrength strength) {
-    return static_cast<float>(effectStrengthToPct(strength) - kMinGainPct) /
-           static_cast<float>(kMaxGainPct - kMinGainPct);
+    return static_cast<float>(effectStrengthToPct(strength)) / static_cast<float>(kMaxGainPct);
 }
 
 // SystemUI drag textures (brightness and volume sliders) are low ticks whose scale follows the
-// slider position and drag speed and stays below this value; they use the slider waveform.
+// slider position (up to 0.2) and the drag speed (up to 0.15), so it stays below this value;
+// they use the slider waveform.
 constexpr float kTextureScaleMax = 0.35f;
+
+// Waveform of the drag textures in the presets: a short, crisp key tick (181_signalKeyUnit), so
+// both the strength and the tick rate of a drag stay noticeable.
+constexpr int32_t kSliderEffectId = 181;
+
+bool isTexture(CompositePrimitive primitive, float scale) {
+    return (primitive == CompositePrimitive::LIGHT_TICK ||
+            primitive == CompositePrimitive::LOW_TICK) &&
+           scale <= kTextureScaleMax;
+}
 
 VibratorConfig makeBalancedConfig() {
     VibratorConfig cfg;
@@ -137,8 +143,8 @@ VibratorConfig makeBalancedConfig() {
     cfg.tickMaxStrength = VibratorConfig::STRENGTH_MEDIUM;
     cfg.heavyEffectId = 163;
     cfg.heavyMaxStrength = VibratorConfig::STRENGTH_STRONG;
-    cfg.sliderEffectId = 92;
-    cfg.sliderStrength = VibratorConfig::STRENGTH_LIGHT;
+    cfg.sliderEffectId = kSliderEffectId;
+    cfg.sliderStrength = VibratorConfig::STRENGTH_STRONG;
     cfg.quickRiseEffectId = 162;
     cfg.quickRiseMaxStrength = VibratorConfig::STRENGTH_STRONG;
     cfg.quickFallEffectId = 188;
@@ -159,8 +165,8 @@ VibratorConfig makeCrispTightConfig() {
     cfg.tickMaxStrength = VibratorConfig::STRENGTH_LIGHT;
     cfg.heavyEffectId = 88;
     cfg.heavyMaxStrength = VibratorConfig::STRENGTH_STRONG;
-    cfg.sliderEffectId = 102;
-    cfg.sliderStrength = VibratorConfig::STRENGTH_LIGHT;
+    cfg.sliderEffectId = kSliderEffectId;
+    cfg.sliderStrength = VibratorConfig::STRENGTH_STRONG;
     cfg.quickRiseEffectId = 188;
     return cfg;
 }
@@ -174,8 +180,8 @@ VibratorConfig makeThinLightConfig() {
     cfg.tickMaxStrength = VibratorConfig::STRENGTH_LIGHT;
     cfg.heavyEffectId = 188;
     cfg.heavyMaxStrength = VibratorConfig::STRENGTH_MEDIUM;
-    cfg.sliderEffectId = 92;
-    cfg.sliderStrength = VibratorConfig::STRENGTH_LIGHT;
+    cfg.sliderEffectId = kSliderEffectId;
+    cfg.sliderStrength = VibratorConfig::STRENGTH_STRONG;
     cfg.quickRiseEffectId = 188;
     cfg.quickRiseMaxStrength = VibratorConfig::STRENGTH_LIGHT;
     return cfg;
@@ -191,7 +197,7 @@ VibratorConfig makeStockConfig() {
     cfg.tickMaxStrength = VibratorConfig::STRENGTH_STRONG;
     cfg.heavyEffectId = 5;
     cfg.heavyMaxStrength = VibratorConfig::STRENGTH_STRONG;
-    cfg.sliderEffectId = 8;
+    cfg.sliderEffectId = kSliderEffectId;
     cfg.sliderStrength = VibratorConfig::STRENGTH_STRONG;
     cfg.quickRiseEffectId = 4;
     cfg.quickRiseMaxStrength = VibratorConfig::STRENGTH_STRONG;
@@ -308,6 +314,15 @@ bool resolvePrimitivePlay(const VibratorConfig& cfg, const PrimitiveEffect* entr
     const float intensity =
             std::clamp(scale + static_cast<float>(cfg.scaleBias) * 0.10f, 0.01f, 1.0f);
 
+    if (isTexture(entry->primitive, scale)) {
+        const std::optional<int32_t> ceilingPct = categoryCeilingPct(cfg.sliderStrength);
+        const int32_t effectId = cfg.sliderEffectId;
+        if (!ceilingPct || effectId < 0) return false;
+        *outEffectId = effectId;
+        *outGainPct = intensityToGainPct(intensity, *ceilingPct);
+        return true;
+    }
+
     int32_t effectId = entry->effectId;
     int32_t maxStrengthPct = kMaxGainPct;
     if (cfg.profile == VibratorConfig::PROFILE_STOCK) {
@@ -316,13 +331,8 @@ bool resolvePrimitivePlay(const VibratorConfig& cfg, const PrimitiveEffect* entr
         switch (entry->primitive) {
             case CompositePrimitive::LIGHT_TICK:
             case CompositePrimitive::LOW_TICK:
-                if (scale <= kTextureScaleMax) {
-                    effectId = cfg.sliderEffectId;
-                    maxStrengthPct = cfg.sliderStrength;
-                } else {
-                    effectId = cfg.tickEffectId;
-                    maxStrengthPct = cfg.tickMaxStrength;
-                }
+                effectId = cfg.tickEffectId;
+                maxStrengthPct = cfg.tickMaxStrength;
                 break;
             case CompositePrimitive::CLICK:
                 effectId = cfg.clickEffectId;
@@ -413,7 +423,7 @@ void Vibrator::sendAmplitudeExtLocked(float amplitude, int32_t mode) {
 ndk::ScopedAStatus Vibrator::performWithGainLocked(
         Effect effect, int32_t gainPct, const std::shared_ptr<IVibratorCallback>& callback,
         int32_t* durationMs) {
-    const int32_t clamped = std::clamp(gainPct, kMinGainPct, kMaxGainPct);
+    const int32_t clamped = std::clamp(gainPct, 1, kMaxGainPct);
     // Exact preset steps (30/50/100) map directly to LIGHT/MEDIUM/STRONG with zero extra IPC;
     // without the extension the gain is rounded to the nearest of them.
     if (clamped == VibratorConfig::STRENGTH_LIGHT || clamped == VibratorConfig::STRENGTH_MEDIUM ||
