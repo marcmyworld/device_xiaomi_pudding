@@ -19,6 +19,6 @@ cc_binary {
         "libbinder_ndk",
     ],
     static_libs: [
-        "vendor.xiaomi.hardware.vibratortuner-V1-ndk",
+        "vendor.xiaomi.hardware.vibratortuner-V2-ndk",
     ],
 }

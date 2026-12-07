@@ -63,6 +63,7 @@ class Vibrator : public BnVibrator {
     void playComposition(std::vector<CompositeEffect> composite,
                          VibratorConfig config,
                          std::shared_ptr<IVibratorCallback> callback);
+    void playPendingShortPulse();
     void stopComposition();
     bool waitFor(int32_t timeoutMs);
     ndk::ScopedAStatus performWithGainLocked(Effect effect, int32_t gainPct,
@@ -79,6 +80,13 @@ class Vibrator : public BnVibrator {
     VibratorConfig mConfig;
     std::condition_variable mCv;
     bool mStop = false;
+    bool mPendingShortPulse = false;
+    bool mShortPulseAmpReady = false;
+    bool mShapedPulsePlaying = false;
+    bool mTimedMuted = false;
+    float mPendingShortAmp = 1.0f;
+    VibratorConfig mPendingShortCfg;
+    std::shared_ptr<IVibratorCallback> mPendingShortCallback;
 };
 
 // Companion vendor AIDL service allowing XiaomiParts to inspect calibration telemetry and

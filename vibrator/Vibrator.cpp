@@ -45,6 +45,9 @@ constexpr PrimitiveEffect kPrimitiveEffects[] = {
 
 constexpr int32_t kCompositionDelayMaxMs = 1000;
 constexpr int32_t kCompositionSizeMax = 32;
+// Short one-shots (e.g., 20-25 ms legacy app taps) are optionally shaped into crisp click
+// waveforms, while longer timed bursts (e.g., 100 ms notifications) stay amplitude-scaled.
+constexpr int32_t kShortPulseThresholdMs = 35;
 
 constexpr std::array<int32_t, 33> kAllowedEffectIds = {
         -1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 57, 84, 86, 88, 91, 92, 102, 162, 163, 165, 166,
@@ -64,9 +67,24 @@ int32_t sanitizeEffectId(int32_t effectId, int32_t fallback) {
     return isAllowedEffectId(effectId) ? effectId : fallback;
 }
 
+constexpr int32_t kMinStrengthPct = VibratorConfig::STRENGTH_MIN;
+constexpr int32_t kMaxGainPct = VibratorConfig::STRENGTH_STRONG;
+constexpr int32_t kMaxFloorPct = 45;
+
 int32_t clampStrengthPct(int32_t pct) {
     if (pct <= VibratorConfig::STRENGTH_OFF) return VibratorConfig::STRENGTH_OFF;
-    return std::clamp<int32_t>(pct, VibratorConfig::STRENGTH_LIGHT, VibratorConfig::STRENGTH_STRONG);
+    return std::clamp<int32_t>(pct, kMinStrengthPct, kMaxGainPct);
+}
+
+int32_t clampFloorPct(int32_t pct) {
+    return std::clamp<int32_t>(pct, kMinStrengthPct, kMaxFloorPct);
+}
+
+int32_t sanitizeGainCurve(int32_t curve) {
+    if (curve == VibratorConfig::CURVE_DYNAMIC || curve == VibratorConfig::CURVE_LINEAR) {
+        return curve;
+    }
+    return VibratorConfig::CURVE_CAP;
 }
 
 int32_t effectStrengthToPct(EffectStrength strength) {
@@ -83,38 +101,73 @@ int32_t effectStrengthToPct(EffectStrength strength) {
 
 // Nearest stock strength of a gain.
 EffectStrength pctToEffectStrength(int32_t pct) {
-    if (pct < (VibratorConfig::STRENGTH_LIGHT + VibratorConfig::STRENGTH_MEDIUM) / 2) {
-        return EffectStrength::LIGHT;
-    }
-    if (pct < (VibratorConfig::STRENGTH_MEDIUM + VibratorConfig::STRENGTH_STRONG) / 2) {
-        return EffectStrength::MEDIUM;
-    }
+    constexpr int32_t kLightMid =
+            (static_cast<int32_t>(VibratorConfig::STRENGTH_LIGHT) +
+             static_cast<int32_t>(VibratorConfig::STRENGTH_MEDIUM)) /
+            2;
+    constexpr int32_t kMediumMid =
+            (static_cast<int32_t>(VibratorConfig::STRENGTH_MEDIUM) +
+             static_cast<int32_t>(VibratorConfig::STRENGTH_STRONG)) /
+            2;
+    if (pct < kLightMid) return EffectStrength::LIGHT;
+    if (pct < kMediumMid) return EffectStrength::MEDIUM;
     return EffectStrength::STRONG;
 }
 
-// Gain model, as in the QTI vibrator HAL (VibratorCL plays a composed primitive at amplitude =
-// scale): every request is reduced to an intensity in [0, 1] and played at
-//     gain = ceiling * intensity
-// where the ceiling is the gain of its category at full intensity (the category's maximum
-// strength in the profile). The scale of composed primitives is followed continuously down to
-// the softest request; prebaked strengths keep their stock levels (30, 50 and 100 % of the
-// ceiling). A lower ceiling scales the whole range down, so softer requests always stay softer.
-constexpr int32_t kMaxGainPct = VibratorConfig::STRENGTH_STRONG;
-
-// Ceiling of a category, or nullopt when the category is switched off (STRENGTH_OFF).
+// Gain model: slider drag textures always scale linearly (ceiling * scale down to 1%) so subtle
+// sub-30% progressions stay smooth. Discrete effects follow cfg.gainCurve:
+//   - CURVE_CAP:     classic ceiling-cap (clamped to [minGainFloor, ceiling])
+//   - CURVE_DYNAMIC: floor + (ceiling - floor) * intensity
+//   - CURVE_LINEAR:  ceiling * intensity down to 1%
 std::optional<int32_t> categoryCeilingPct(int32_t maxStrengthPct) {
     const int32_t pct = clampStrengthPct(maxStrengthPct);
     if (pct <= VibratorConfig::STRENGTH_OFF) return std::nullopt;
     return pct;
 }
 
-int32_t intensityToGainPct(float intensity, int32_t ceilingPct) {
+int32_t scaleToLinearGainPct(float intensity, int32_t ceilingPct) {
     const float clamped = std::clamp(intensity, 0.0f, 1.0f);
-    return static_cast<int32_t>(std::lround(static_cast<float>(ceilingPct) * clamped));
+    return std::max(1, static_cast<int32_t>(std::lround(static_cast<float>(ceilingPct) * clamped)));
 }
 
-float strengthToIntensity(EffectStrength strength) {
-    return static_cast<float>(effectStrengthToPct(strength)) / static_cast<float>(kMaxGainPct);
+int32_t discreteIntensityToGainPct(const VibratorConfig& cfg, float intensity, int32_t ceilingPct) {
+    const float clamped = std::clamp(intensity, 0.0f, 1.0f);
+    const int32_t floorPct = std::min(clampFloorPct(cfg.minGainFloor), ceilingPct);
+    switch (cfg.gainCurve) {
+        case VibratorConfig::CURVE_LINEAR:
+            return scaleToLinearGainPct(clamped, ceilingPct);
+        case VibratorConfig::CURVE_DYNAMIC:
+            return static_cast<int32_t>(std::lround(
+                    static_cast<float>(floorPct) +
+                    static_cast<float>(ceilingPct - floorPct) * clamped));
+        case VibratorConfig::CURVE_CAP:
+        default: {
+            const int32_t rawPct =
+                    static_cast<int32_t>(std::lround(static_cast<float>(kMaxGainPct) * clamped));
+            return std::clamp(rawPct, floorPct, ceilingPct);
+        }
+    }
+}
+
+int32_t prebakedStrengthGainPct(const VibratorConfig& cfg, EffectStrength strength,
+                                int32_t ceilingPct) {
+    const int32_t reqPct = effectStrengthToPct(strength);
+    const int32_t floorPct = std::min(clampFloorPct(cfg.minGainFloor), ceilingPct);
+    switch (cfg.gainCurve) {
+        case VibratorConfig::CURVE_LINEAR:
+            return scaleToLinearGainPct(
+                    static_cast<float>(reqPct) / static_cast<float>(kMaxGainPct), ceilingPct);
+        case VibratorConfig::CURVE_DYNAMIC: {
+            const float t = static_cast<float>(reqPct - VibratorConfig::STRENGTH_LIGHT) /
+                            static_cast<float>(kMaxGainPct - VibratorConfig::STRENGTH_LIGHT);
+            return static_cast<int32_t>(std::lround(
+                    static_cast<float>(floorPct) +
+                    static_cast<float>(ceilingPct - floorPct) * std::clamp(t, 0.0f, 1.0f)));
+        }
+        case VibratorConfig::CURVE_CAP:
+        default:
+            return std::clamp(reqPct, floorPct, ceilingPct);
+    }
 }
 
 // SystemUI drag textures (brightness and volume sliders) are low ticks whose scale follows the
@@ -153,6 +206,8 @@ VibratorConfig makeBalancedConfig() {
     cfg.slowRiseMaxStrength = VibratorConfig::STRENGTH_MEDIUM;
     cfg.spinEffectId = 170;
     cfg.spinMaxStrength = VibratorConfig::STRENGTH_MEDIUM;
+    cfg.timedMaxStrength = VibratorConfig::STRENGTH_MEDIUM;
+    cfg.shapeShortPulses = true;
     return cfg;
 }
 
@@ -168,6 +223,7 @@ VibratorConfig makeCrispTightConfig() {
     cfg.sliderEffectId = kSliderEffectId;
     cfg.sliderStrength = VibratorConfig::STRENGTH_STRONG;
     cfg.quickRiseEffectId = 188;
+    cfg.timedMaxStrength = 40;
     return cfg;
 }
 
@@ -184,6 +240,7 @@ VibratorConfig makeThinLightConfig() {
     cfg.sliderStrength = VibratorConfig::STRENGTH_STRONG;
     cfg.quickRiseEffectId = 188;
     cfg.quickRiseMaxStrength = VibratorConfig::STRENGTH_LIGHT;
+    cfg.timedMaxStrength = VibratorConfig::STRENGTH_LIGHT;
     return cfg;
 }
 
@@ -207,6 +264,10 @@ VibratorConfig makeStockConfig() {
     cfg.slowRiseMaxStrength = VibratorConfig::STRENGTH_STRONG;
     cfg.spinEffectId = 3;
     cfg.spinMaxStrength = VibratorConfig::STRENGTH_STRONG;
+    cfg.timedMaxStrength = VibratorConfig::STRENGTH_STRONG;
+    cfg.shapeShortPulses = false;
+    cfg.gainCurve = VibratorConfig::CURVE_LINEAR;
+    cfg.minGainFloor = VibratorConfig::STRENGTH_LIGHT;
     return cfg;
 }
 
@@ -237,23 +298,34 @@ VibratorConfig sanitizeConfig(const VibratorConfig& in) {
     out.slowRiseMaxStrength = clampStrengthPct(in.slowRiseMaxStrength);
     out.spinEffectId = sanitizeEffectId(in.spinEffectId, defaults.spinEffectId);
     out.spinMaxStrength = clampStrengthPct(in.spinMaxStrength);
+    out.timedMaxStrength = clampStrengthPct(in.timedMaxStrength);
+    out.shapeShortPulses = in.shapeShortPulses;
+    out.gainCurve = sanitizeGainCurve(in.gainCurve);
+    out.minGainFloor = clampFloorPct(in.minGainFloor);
     return out;
 }
 
 VibratorConfig resolveEffectiveConfig(const VibratorConfig& cfg) {
+    VibratorConfig out;
     switch (cfg.profile) {
         case VibratorConfig::PROFILE_BALANCED:
-            return makeBalancedConfig();
+            out = makeBalancedConfig();
+            break;
         case VibratorConfig::PROFILE_CRISP_TIGHT:
-            return makeCrispTightConfig();
+            out = makeCrispTightConfig();
+            break;
         case VibratorConfig::PROFILE_THIN_LIGHT:
-            return makeThinLightConfig();
+            out = makeThinLightConfig();
+            break;
         case VibratorConfig::PROFILE_CUSTOM:
             return cfg;
         case VibratorConfig::PROFILE_STOCK:
         default:
             return makeStockConfig();
     }
+    out.gainCurve = cfg.gainCurve;
+    out.minGainFloor = cfg.minGainFloor;
+    return out;
 }
 
 const PrimitiveEffect* findPrimitive(CompositePrimitive primitive) {
@@ -302,7 +374,7 @@ bool mapPrebakedEffect(const VibratorConfig& cfg, Effect effect, EffectStrength 
     const std::optional<int32_t> ceilingPct = categoryCeilingPct(maxStrengthPct);
     if (!ceilingPct || mappedId < 0) return false;
     *outEffect = static_cast<Effect>(mappedId);
-    *outGainPct = intensityToGainPct(strengthToIntensity(strength), *ceilingPct);
+    *outGainPct = prebakedStrengthGainPct(cfg, strength, *ceilingPct);
     return true;
 }
 
@@ -319,7 +391,7 @@ bool resolvePrimitivePlay(const VibratorConfig& cfg, const PrimitiveEffect* entr
         const int32_t effectId = cfg.sliderEffectId;
         if (!ceilingPct || effectId < 0) return false;
         *outEffectId = effectId;
-        *outGainPct = intensityToGainPct(intensity, *ceilingPct);
+        *outGainPct = scaleToLinearGainPct(intensity, *ceilingPct);
         return true;
     }
 
@@ -366,7 +438,7 @@ bool resolvePrimitivePlay(const VibratorConfig& cfg, const PrimitiveEffect* entr
     const std::optional<int32_t> ceilingPct = categoryCeilingPct(maxStrengthPct);
     if (!ceilingPct || effectId < 0) return false;
     *outEffectId = effectId;
-    *outGainPct = intensityToGainPct(intensity, *ceilingPct);
+    *outGainPct = discreteIntensityToGainPct(cfg, intensity, *ceilingPct);
     return true;
 }
 
@@ -461,6 +533,10 @@ void Vibrator::setConfig(const VibratorConfig& config) {
               << " fall=" << mConfig.quickFallEffectId << "/" << mConfig.quickFallMaxStrength
               << " slow=" << mConfig.slowRiseEffectId << "/" << mConfig.slowRiseMaxStrength
               << " spin=" << mConfig.spinEffectId << "/" << mConfig.spinMaxStrength
+              << " timed=" << mConfig.timedMaxStrength
+              << (mConfig.shapeShortPulses ? "/shaped" : "/raw")
+              << " curve=" << mConfig.gainCurve
+              << " floor=" << mConfig.minGainFloor
               << " bias=" << mConfig.scaleBias;
 }
 
@@ -476,12 +552,48 @@ ndk::ScopedAStatus Vibrator::getCapabilities(int32_t* _aidl_return) {
 
 ndk::ScopedAStatus Vibrator::off() {
     stopComposition();
+    std::lock_guard<std::mutex> halLock(mHalLock);
     return mHal->off();
 }
 
 ndk::ScopedAStatus Vibrator::on(int32_t timeoutMs,
                                 const std::shared_ptr<IVibratorCallback>& callback) {
     stopComposition();
+    const VibratorConfig cfg = resolveEffectiveConfig(getConfig());
+    if (cfg.profile == VibratorConfig::PROFILE_STOCK) {
+        std::lock_guard<std::mutex> halLock(mHalLock);
+        return mHal->on(timeoutMs, callback);
+    }
+
+    const std::optional<int32_t> ceilingPct = categoryCeilingPct(cfg.timedMaxStrength);
+    if (!ceilingPct) {
+        {
+            std::lock_guard<std::mutex> lock(mLock);
+            mTimedMuted = true;
+        }
+        if (callback != nullptr) callback->onComplete();
+        return ndk::ScopedAStatus::ok();
+    }
+
+    if (cfg.shapeShortPulses && cfg.clickEffectId >= 0 && timeoutMs > 0 &&
+        timeoutMs <= kShortPulseThresholdMs) {
+        // SetAmplitudeVibratorStep invokes setAmplitude() right after on() returns; hand off to
+        // the worker so the shaped click uses the requested step amplitude.
+        std::lock_guard<std::mutex> lock(mLock);
+        mStop = false;
+        mPendingShortPulse = true;
+        mShortPulseAmpReady = false;
+        mShapedPulsePlaying = false;
+        mTimedMuted = false;
+        mPendingShortAmp = 1.0f;
+        mPendingShortCfg = cfg;
+        mPendingShortCallback = callback;
+        mThread = std::thread(&Vibrator::playPendingShortPulse, this);
+        return ndk::ScopedAStatus::ok();
+    }
+
+    std::lock_guard<std::mutex> halLock(mHalLock);
+    mHal->setAmplitude(static_cast<float>(*ceilingPct) / 100.0f);
     return mHal->on(timeoutMs, callback);
 }
 
@@ -509,7 +621,38 @@ ndk::ScopedAStatus Vibrator::getSupportedEffects(std::vector<Effect>* _aidl_retu
 }
 
 ndk::ScopedAStatus Vibrator::setAmplitude(float amplitude) {
-    return mHal->setAmplitude(amplitude);
+    if (!std::isfinite(amplitude) || amplitude <= 0.0f || amplitude > 1.0f) {
+        std::lock_guard<std::mutex> halLock(mHalLock);
+        return mHal->setAmplitude(amplitude);
+    }
+
+    {
+        std::lock_guard<std::mutex> lock(mLock);
+        if (mTimedMuted || mShapedPulsePlaying) {
+            return ndk::ScopedAStatus::ok();
+        }
+        if (mPendingShortPulse) {
+            mPendingShortAmp = amplitude;
+            mShortPulseAmpReady = true;
+            mShapedPulsePlaying = true;
+            mCv.notify_all();
+            return ndk::ScopedAStatus::ok();
+        }
+    }
+
+    const VibratorConfig cfg = resolveEffectiveConfig(getConfig());
+    if (cfg.profile == VibratorConfig::PROFILE_STOCK) {
+        std::lock_guard<std::mutex> halLock(mHalLock);
+        return mHal->setAmplitude(amplitude);
+    }
+    const std::optional<int32_t> ceilingPct = categoryCeilingPct(cfg.timedMaxStrength);
+    if (!ceilingPct) {
+        return ndk::ScopedAStatus::ok();
+    }
+    const float scaled =
+            std::clamp(amplitude * (static_cast<float>(*ceilingPct) / 100.0f), 0.01f, 1.0f);
+    std::lock_guard<std::mutex> halLock(mHalLock);
+    return mHal->setAmplitude(scaled);
 }
 
 ndk::ScopedAStatus Vibrator::setExternalControl(bool enabled) {
@@ -610,6 +753,40 @@ void Vibrator::playComposition(std::vector<CompositeEffect> composite,
     if (callback != nullptr) callback->onComplete();
 }
 
+void Vibrator::playPendingShortPulse() {
+    VibratorConfig cfg;
+    float amp = 1.0f;
+    std::shared_ptr<IVibratorCallback> callback;
+    {
+        std::unique_lock<std::mutex> lock(mLock);
+        mCv.wait_for(lock, std::chrono::milliseconds(4),
+                     [this] { return mStop || mShortPulseAmpReady; });
+        if (mStop) return;
+        amp = mPendingShortAmp;
+        cfg = mPendingShortCfg;
+        callback = std::move(mPendingShortCallback);
+        mPendingShortPulse = false;
+        mShapedPulsePlaying = true;
+    }
+
+    const std::optional<int32_t> ceilingPct = categoryCeilingPct(cfg.timedMaxStrength);
+    if (!ceilingPct || cfg.clickEffectId < 0) {
+        if (callback != nullptr) callback->onComplete();
+        return;
+    }
+
+    const int32_t gainPct = std::max(1, discreteIntensityToGainPct(cfg, amp, *ceilingPct));
+    int32_t durationMs = 0;
+    std::lock_guard<std::mutex> halLock(mHalLock);
+    auto status = performWithGainLocked(static_cast<Effect>(cfg.clickEffectId), gainPct, callback,
+                                        &durationMs);
+    if (!status.isOk()) {
+        LOG(WARNING) << "short-pulse perform(" << cfg.clickEffectId
+                     << ") failed: " << status.getDescription();
+        if (callback != nullptr) callback->onComplete();
+    }
+}
+
 bool Vibrator::waitFor(int32_t timeoutMs) {
     std::unique_lock<std::mutex> lock(mLock);
     mCv.wait_for(lock, std::chrono::milliseconds(timeoutMs), [this] { return mStop; });
@@ -621,6 +798,11 @@ void Vibrator::stopComposition() {
     {
         std::lock_guard<std::mutex> lock(mLock);
         mStop = true;
+        mPendingShortPulse = false;
+        mShortPulseAmpReady = false;
+        mShapedPulsePlaying = false;
+        mTimedMuted = false;
+        mPendingShortCallback.reset();
         thread = std::move(mThread);
     }
     mCv.notify_all();
