@@ -24,6 +24,23 @@ android_app_import {
     },
 }
 
+// Display
+prebuilt_etc {
+    name: "display_id_4630946555188253075.xml",
+    src: "configs/display/displayconfig.xml",
+    filename: "display_id_4630946555188253075.xml",
+    sub_dir: "displayconfig",
+    product_specific: true,
+}
+
+prebuilt_etc {
+    name: "display_id_4630947230830355603.xml",
+    src: "configs/display/displayconfig.xml",
+    filename: "display_id_4630947230830355603.xml",
+    sub_dir: "displayconfig",
+    product_specific: true,
+}
+
 // Fingerprint
 prebuilt_etc {
     name: "init.fingerprint.pudding.rc",

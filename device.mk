@@ -20,6 +20,11 @@ $(call inherit-product-if-exists, device/xiaomi/miuicamera-pudding/miuicamera.mk
 # Dolby
 $(call inherit-product-if-exists, hardware/hellodolby/hellodolby.mk)
 
+# Display
+PRODUCT_PACKAGES += \
+    display_id_4630946555188253075.xml \
+    display_id_4630947230830355603.xml
+
 # Fingerprint
 PRODUCT_PACKAGES += \
     init.fingerprint.pudding.rc \
