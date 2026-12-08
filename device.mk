@@ -12,6 +12,7 @@ $(call inherit-product, vendor/xiaomi/pudding/pudding-vendor.mk)
 # Prebuilt Kernel
 PRODUCT_COPY_FILES += \
     device/xiaomi/pudding-kernel/kernel:kernel
+$(call inherit-product-if-exists, device/xiaomi/pudding-kernel/pudding-kernel.mk)
 
 # Camera
 $(call inherit-product-if-exists, device/xiaomi/miuicamera-pudding/miuicamera.mk)
