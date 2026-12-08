@@ -76,6 +76,10 @@
     <!-- Always-on display: available, off by default -->
     <bool name="config_dozeAlwaysOnDisplayAvailable">true</bool>
     <bool name="config_dozeAlwaysOnEnabled">false</bool>
+    <!-- The always-on display can show a dimmed wallpaper (Settings > Display > Always-on display).
+         With it, a fingerprint unlock from the always-on display fades the home screen in over the
+         wallpaper instead of going through a black screen -->
+    <bool name="config_dozeSupportsAodWallpaper">true</bool>
     <!-- Shift the always-on display around to protect the OLED panel from burn-in -->
     <bool name="config_enableBurnInProtection">true</bool>
     <integer name="config_burnInProtectionMaxRadius">70</integer>
