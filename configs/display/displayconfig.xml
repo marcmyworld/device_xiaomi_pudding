@@ -200,4 +200,20 @@
             </brightnessThresholdPoints>
         </darkeningThresholds>
     </ambientBrightnessChangeThresholdsIdle>
+
+    <supportsVrr>true</supportsVrr>
+    <frameRateVelocityMapping>
+        <point>
+            <first>60.0</first>
+            <second>0.0</second>
+        </point>
+        <point>
+            <first>80.0</first>
+            <second>125.0</second>
+        </point>
+        <point>
+            <first>120.0</first>
+            <second>300.0</second>
+        </point>
+    </frameRateVelocityMapping>
 </displayConfiguration>
