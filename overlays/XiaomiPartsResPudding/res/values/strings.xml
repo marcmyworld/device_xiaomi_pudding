@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: The LineageOS Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <string name="adaptive_refresh_rate_pro_intro">Unlocks LTPO adaptive refresh rate scaling down to 5 Hz when idle and 1 Hz on Always-On Display, and switches display dimming from DC to PWM.\n\nTurning this off restores DC dimming and the standard 60–120 Hz range.</string>
+</resources>
