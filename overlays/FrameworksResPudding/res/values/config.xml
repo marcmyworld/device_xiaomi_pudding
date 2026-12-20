@@ -11,7 +11,7 @@
     <dimen name="rounded_corner_content_padding">0dp</dimen>
     <fraction name="config_autoBrightnessAdjustmentMaxGamma">300%</fraction>
     <integer name="config_brightness_ramp_rate_fast">180</integer>
-    <integer name="config_brightness_ramp_rate_slow">60</integer>
+    <integer name="config_brightness_ramp_rate_slow">20</integer>
     <integer name="config_defaultPeakRefreshRate">240</integer>
     <integer name="config_defaultRefreshRate">0</integer>
     <integer name="config_num_physical_slots">2</integer>
@@ -34,24 +34,24 @@
 
     <!-- From stock AospFrameworkResOverlay.apk (HyperOS OS3.0.335.0.XPCEUXM) -->
     <integer-array name="config_ambientBrighteningThresholds">
-        <item>2</item>
-        <item>6</item>
-        <item>10</item>
-        <item>30</item>
-        <item>100</item>
         <item>400</item>
-        <item>600</item>
-        <item>1000</item>
+        <item>150</item>
+        <item>120</item>
+        <item>100</item>
+        <item>120</item>
+        <item>300</item>
+        <item>500</item>
+        <item>800</item>
     </integer-array>
     <integer-array name="config_ambientDarkeningThresholds">
         <item>800</item>
-        <item>800</item>
-        <item>500</item>
-        <item>500</item>
-        <item>500</item>
-        <item>500</item>
-        <item>500</item>
-        <item>500</item>
+        <item>400</item>
+        <item>250</item>
+        <item>200</item>
+        <item>200</item>
+        <item>250</item>
+        <item>300</item>
+        <item>350</item>
     </integer-array>
     <integer-array name="config_ambientThresholdLevels">
         <item>2</item>
@@ -108,7 +108,7 @@
     <bool name="config_automatic_brightness_available">true</bool>
 
     <array name="config_autoBrightnessDisplayValuesNits">
-        <item>1</item>
+        <item>2.5</item>
         <item>6.43</item>
         <item>10.87</item>
         <item>15.3</item>
@@ -384,8 +384,8 @@
     </integer-array>
     <array name="config_screenThresholdLevels">
     </array>
-    <integer name="config_autoBrightnessBrighteningLightDebounce">1000</integer>
-    <integer name="config_autoBrightnessDarkeningLightDebounce">1000</integer>
+    <integer name="config_autoBrightnessBrighteningLightDebounce">1200</integer>
+    <integer name="config_autoBrightnessDarkeningLightDebounce">2000</integer>
 
     <!-- From stock DevicesAndroidOverlay.apk (HyperOS OS3.0.335.0.XPCEUXM) -->
     <dimen name="rounded_corner_radius">190px</dimen>
