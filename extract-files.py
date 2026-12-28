@@ -126,9 +126,7 @@ blob_fixups: blob_fixups_user_type = {
         'odm/lib64/com.xiaomi.plugin.ecdengine.so',
         'odm/lib64/com.xiaomi.stubv1.camx.so',
         'odm/lib64/hw/camera.qcom.core.so',
-        'odm/lib64/hw/displayfeature.default.so',
         'odm/lib64/libcamxdumpinforecorder.so',
-        'odm/lib64/libmiXmlParser.so',
         'odm/lib64/libmicamera_aidl_provider.so',
         'odm/lib64/libmicamera_hal_core.so',
         'odm/lib64/libsimulation.so',
@@ -152,22 +150,7 @@ blob_fixups: blob_fixups_user_type = {
     'odm/lib64/libmt_keysoter.so': blob_fixup()
         .remove_needed('libkeymint.so')
         .remove_needed('libkeymint_remote_prov_support.so'),
-    (
-        'odm/lib64/hw/displayfeature.default.so',
-        'odm/lib64/libadaptivehdr.so',
-        'odm/lib64/libcolortempmode.so',
-        'odm/lib64/libdither.so',
-        'odm/lib64/libdynamicelvss.so',
-        'odm/lib64/libhistprocess.so',
-        'odm/lib64/libmiBrightness.so',
-        'odm/lib64/libmiSensorCtrl.so',
-        'odm/lib64/libpaperMode.so',
-        'odm/lib64/librhytheyecare.so',
-        'odm/lib64/libsdr2hdr.so',
-        'odm/lib64/libsre.so',
-        'odm/lib64/libtruetone.so',
-        'odm/lib64/libvideomode.so',
-    ): blob_fixup()
+    'odm/lib64/libdynamicelvss.so': blob_fixup()
         .replace_needed('android.hardware.sensors-V2-ndk.so', 'android.hardware.sensors-V3-ndk.so'),
 }  # fmt: skip
 

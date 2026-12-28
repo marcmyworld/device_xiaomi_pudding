@@ -20,8 +20,6 @@ odm/etc/audio/rcv.wav
 odm/etc/audio/rcv_hp.wav
 odm/etc/audio/rcv_seal.wav
 odm/etc/audio/rcv_seal_arithmetic.wav
-odm/etc/audio/silent-3sec.wav
-odm/etc/audio/sku_canoe/adsp_sleep_monitor.conf
 odm/etc/audio/sku_canoe/mixer_paths_canoe_mtp.xml
 odm/etc/audio/sku_canoe/resourcemanager_canoe_mtp.xml
 odm/etc/audio/sku_canoe_qssi/audio_policy_configuration.xml
@@ -42,10 +40,7 @@ odm/etc/sensors/config/kaanapali_qsh_ble_0.json
 odm/etc/surfaceflinger/dolby_vision.cfg
 odm/etc/vintf/manifest/dvs-aidl-service.xml
 odm/etc/vintf/manifest/vendor.xiaomi.hardware.seaaudio.xml
-odm/lib64/libcrussp.so
-odm/lib64/libtfacal.so
 odm/lib64/libtical.so
-odm/lib64/libwindns.so
 odm/vendor/etc/dolby_vision.cfg
 odm/vendor/persist/display/dolby_vision.cfg
 
@@ -641,61 +636,14 @@ odm/etc/thermal-camera.conf
 odm/etc/thermal-demo-ind-camera.conf
 odm/etc/thermal-gl-camera.conf
 odm/etc/thermal-ind-camera.conf
-odm/etc/vintf/manifest/misensor_camera.xml
 odm/etc/vintf/manifest/mseccam.xml
 odm/etc/vintf/manifest/vendor.qti.camera.offlinecamera-impl.xml
 odm/etc/vintf/manifest/vendor.qti.camera.provider.xml
 odm/etc/vintf/manifest/vendor.xiaomi.hardware.camera.mivimessage-service.xml
 odm/firmware/217_CameraShutter_P_RTP.bin
 odm/firmware/86_lockscreenCameraEntry_P_RTP.bin
-odm/firmware/CAMERA_ICP.b00
-odm/firmware/CAMERA_ICP.b01
-odm/firmware/CAMERA_ICP.b02
-odm/firmware/CAMERA_ICP.b03
-odm/firmware/CAMERA_ICP.b04
-odm/firmware/CAMERA_ICP.b05
-odm/firmware/CAMERA_ICP.b06
-odm/firmware/CAMERA_ICP.b07
-odm/firmware/CAMERA_ICP.b08
-odm/firmware/CAMERA_ICP.b09
-odm/firmware/CAMERA_ICP.b10
-odm/firmware/CAMERA_ICP.b11
-odm/firmware/CAMERA_ICP.b12
-odm/firmware/CAMERA_ICP.b13
-odm/firmware/CAMERA_ICP.b14
-odm/firmware/CAMERA_ICP.b15
-odm/firmware/CAMERA_ICP.b16
-odm/firmware/CAMERA_ICP.b17
-odm/firmware/CAMERA_ICP.b18
-odm/firmware/CAMERA_ICP.b19
-odm/firmware/CAMERA_ICP.b20
 odm/firmware/CAMERA_ICP.elf
-odm/firmware/CAMERA_ICP.mbn
-odm/firmware/CAMERA_ICP.mdt
-odm/firmware/CAMERA_ICP_1.b00
-odm/firmware/CAMERA_ICP_1.b01
-odm/firmware/CAMERA_ICP_1.b02
-odm/firmware/CAMERA_ICP_1.b03
-odm/firmware/CAMERA_ICP_1.b04
-odm/firmware/CAMERA_ICP_1.b05
-odm/firmware/CAMERA_ICP_1.b06
-odm/firmware/CAMERA_ICP_1.b07
-odm/firmware/CAMERA_ICP_1.b08
-odm/firmware/CAMERA_ICP_1.b09
-odm/firmware/CAMERA_ICP_1.b10
-odm/firmware/CAMERA_ICP_1.b11
-odm/firmware/CAMERA_ICP_1.b12
-odm/firmware/CAMERA_ICP_1.b13
-odm/firmware/CAMERA_ICP_1.b14
-odm/firmware/CAMERA_ICP_1.b15
-odm/firmware/CAMERA_ICP_1.b16
-odm/firmware/CAMERA_ICP_1.b17
-odm/firmware/CAMERA_ICP_1.b18
-odm/firmware/CAMERA_ICP_1.b19
-odm/firmware/CAMERA_ICP_1.b20
 odm/firmware/CAMERA_ICP_1.elf
-odm/firmware/CAMERA_ICP_1.mbn
-odm/firmware/CAMERA_ICP_1.mdt
 odm/firmware/CAMERA_ICP_170.elf
 odm/lib64/bm6a81v04s14n00.sm8845.bin
 odm/lib64/bm6a81v04s14n01.sm8845.bin
@@ -1455,7 +1403,6 @@ odm/lib64/libswregistrationalgo.so
 odm/lib64/libvideoml.so
 
 # Consumer IR
-odm/lib64/hw/consumerir.qcom.so
 
 # DRM
 odm/etc/vintf/manifest/misecmedia.xml
@@ -1502,18 +1449,11 @@ odm/etc/init/misensor_camera.rc
 odm/etc/init/mrm.rc
 odm/etc/init/mseccam.rc
 odm/etc/init/vendor.xiaomi.hardware.seaaudio.rc
-odm/etc/init/vendor.xiaomi.sensor.citsensorservice.aidl.rc
-odm/lib64/hw/displayfeature.default.so
-odm/lib64/libclient2slpi.notifier.so
-odm/lib64/libdisplaycount.so
-odm/lib64/libdisplaylog.so
-odm/lib64/libframemasterintf.so
 odm/lib64/libmicertkey.so
 odm/lib64/libmiriskmanager.so
 odm/lib64/libmisecmedia.so
 odm/lib64/libmitruedevice.so
 odm/lib64/libmseccam.so
-odm/lib64/vendor.xiaomi.hardware.framemaster-V1-ndk.so
 odm/lib64/vendor.xiaomi.hardware.micrtk-V1-ndk.so
 odm/lib64/vendor.xiaomi.hardware.misauth-V1-ndk.so
 odm/lib64/vendor.xiaomi.hardware.misecmedia-V1-ndk.so
@@ -1694,7 +1634,6 @@ odm/lib64/libjc_weaver_transport.so;DISABLE_DEPS;REQUIRED=android.se.omapi-V1-nd
 odm/lib64/libmidevauth.so
 odm/lib64/libmt_keysoter.so;DISABLE_DEPS;REQUIRED=android.hardware.security.keymint-V4-ndk
 odm/lib64/vendor.xiaomi.hardware.aidl.midevauth-V1-ndk.so
-odm/lib64/vendor.xiaomi.hardware.idmanager-V1-ndk.so
 odm/lib64/vendor.xiaomi.hardware.miauthsecretd-V1-ndk.so
 odm/mitee/ta/655a4b46-cd77-11ea-aafbf382a6988e7b.ta
 odm/mitee/ta/66147267-5b44-4aa3-bd734138c7fab03a.ta
@@ -1711,7 +1650,6 @@ odm/firmware/192_hapticsVideo_RTP.bin
 odm/firmware/B-cs35l43-delta-video-spk-prot.bin
 odm/firmware/T-cs35l43-delta-video-spk-prot.bin
 odm/lib64/libvega_common.so
-odm/lib64/libvideomode.so
 odm/vendor/etc/videoCodecCapability.json
 odm/vendor/etc/videobox.json
 
@@ -1721,7 +1659,6 @@ odm/bin/hw/vendor.qti.hardware.lights.service;DISABLE_DEPS;REQUIRED=android.hard
 odm/bin/hw/vendor.xiaomi.hardware.mediaeventgatherservice-service
 odm/bin/idmanager
 odm/bin/miguardca
-odm/bin/mlipayd
 odm/bin/mtd
 odm/bin/mtd_check
 odm/bin/tidad
@@ -1749,7 +1686,6 @@ odm/etc/acdbdata/Mi/model924_eai_int8_8850.eai
 odm/etc/acdbdata/Mi/model9414_eai_int8_8850.eai
 odm/etc/acdbdata/Mi/model_eai_int8_8850_970k_AIoff.eai
 odm/etc/ambient_para.conf
-odm/etc/backend_conf.xml
 odm/etc/cit_param_config.json
 odm/etc/default_cloud.json
 odm/etc/device_info_qr_config.yml
@@ -1889,8 +1825,6 @@ odm/etc/init/vendor.xiaomi.hardware.mediaeventgatherservice.rc
 odm/etc/init/vendor.xiaomi.hardware.mfidoca-service.rc
 odm/etc/init/vendor.xiaomi.hardware.miguardca.rc
 odm/etc/init/vendor.xiaomi.hardware.mikeybag.rc
-odm/etc/init/vendor.xiaomi.hardware.mlipay-service.rc
-odm/etc/init.panel_info.sh
 odm/etc/intent_policy/app/com.tencent.mm.xml.enc
 odm/etc/intent_policy/policy.xml.enc
 odm/etc/intent_policy/qcom/policy.xml.enc
@@ -2016,12 +1950,9 @@ odm/etc/setting.xml
 odm/etc/spr_cfg_xiaomi_p3_36_02_0b_vhm_mode_dsc_dsi_panel.xml
 odm/etc/spr_cfg_xiaomi_p3_42_02_0a_vhm_mode_dsc_dsi_panel.xml
 odm/etc/st54l_conf.txt
-odm/etc/ueventd.rc
-odm/etc/usecaseKvManager.xml
 odm/etc/vintf/manifest/manifest_vendor.xiaomi.hardware.aidl.mtdservice.xml
 odm/etc/vintf/manifest/manifest_vendor.xiaomi.hardware.aidl.tidaservice.xml
 odm/etc/vintf/manifest/manifest_vendor.xiaomi.hardware.mfidoca.xml
-odm/etc/vintf/manifest/manifest_vendor.xiaomi.hardware.mlipay.xml
 odm/etc/vintf/manifest/micrtk.xml
 odm/etc/vintf/manifest/vendor.qti.hardware.lights.service.xml
 odm/etc/vintf/manifest/vendor.xiaomi.hardware.aidl.intentaware-service.xml
@@ -2759,32 +2690,8 @@ odm/firmware/effect96.bin
 odm/firmware/effect97.bin
 odm/firmware/effect98.bin
 odm/firmware/effect99.bin
-odm/firmware/evass.b00
-odm/firmware/evass.b01
-odm/firmware/evass.b02
-odm/firmware/evass.b03
-odm/firmware/evass.b04
-odm/firmware/evass.b05
-odm/firmware/evass.b06
-odm/firmware/evass.b07
-odm/firmware/evass.b08
-odm/firmware/evass.b09
-odm/firmware/evass.b10
-odm/firmware/evass.b11
-odm/firmware/evass.b12
-odm/firmware/evass.b13
-odm/firmware/evass.b14
-odm/firmware/evass.b15
-odm/firmware/evass.b16
-odm/firmware/evass.b17
-odm/firmware/evass.b18
-odm/firmware/evass.b19
-odm/firmware/evass.mbn
-odm/firmware/evass.mdt
 odm/firmware/film_model.tflite
 odm/firmware/film_model_1.tflite
-odm/firmware/gen80000_zap.mbn
-odm/firmware/gen80200_zap.mbn
 odm/firmware/gen80900_zap.mbn
 odm/firmware/glove_model.tflite
 odm/firmware/glove_model_1.tflite
@@ -2805,10 +2712,6 @@ odm/firmware/pudding_test_limits_S3910P.csv
 odm/firmware/smooth.tflite
 odm/firmware/st54l_fw.bin
 odm/firmware/synaptics_spi_pudding.img
-odm/firmware/vpu40_2v.mbn
-odm/firmware/vpu40_2v_unsigned.mbn
-odm/firmware/vpu40_2v_v1.mbn
-odm/firmware/vpu40_2v_v1_unsigned.mbn
 odm/firmware/water_check.tflite
 odm/firmware/water_check_1.tflite
 odm/firmware_oemvm/oemvm/boot/oemvm.elf
@@ -2837,36 +2740,17 @@ odm/lib/rfsa/adsp/libmialgo_supernight_capture_cdsp_skel.so
 odm/lib/rfsa/adsp/libmialgo_tracker_cdsp_skel.so
 odm/lib/rfsa/adsp/libmlawbpostproc_dsp_skel.so
 odm/lib64/com.xiaomi.camhal.extmodel.intent_aware_sys.so
-odm/lib64/libMiDispDevManager.so
-odm/lib64/libadaptivehdr.so
 odm/lib64/libarcsoft_dualcam_bokeh_image.so
-odm/lib64/libcolortempmode.so
-odm/lib64/libdither.so
 odm/lib64/libdynamicelvss.so
-odm/lib64/libeyecare.so
-odm/lib64/libfpsmonitor.so
-odm/lib64/libhistprocess.so
 odm/lib64/libidprovision.so
 odm/lib64/libmfido.so
-odm/lib64/libmi-stc-HW-modulate.so
-odm/lib64/libmiBrightness.so
-odm/lib64/libmiClstc.so
-odm/lib64/libmiXmlParser.so
-odm/lib64/libmi_dspp.so
-odm/lib64/libmieventnodewatch.so
 odm/lib64/libmiguardca.so
 odm/lib64/libmiocr.so
 odm/lib64/libmiphone_dualcam_depth_aideploy.so
-odm/lib64/libmlipay.so
 odm/lib64/libmt.so
-odm/lib64/libpaperMode.so
 odm/lib64/libqfdadapter.so
-odm/lib64/librhytheyecare.so
-odm/lib64/libsdr2hdr.so
 odm/lib64/libsecid.so
-odm/lib64/libsre.so
 odm/lib64/libtida.so
-odm/lib64/libtruetone.so
 odm/lib64/libxmi_slow_motion_mein.so
 odm/lib64/rsmc_fw.bin
 odm/lib64/vendor.xiaomi.hardware.aidl.intentaware-V1-impl.so
@@ -2887,7 +2771,6 @@ odm/etc/permissions/com.android.nfc_extras.xml
 odm/etc/vintf/manifest/nfc-service-st.xml
 odm/firmware/96_nfcCard_P_RTP.bin
 odm/firmware/98_nfcCardSlow_P_RTP.bin
-odm/lib64/nfc_nci.st21nfc.st.so
 
 # Radio
 odm/bin/mbnota
@@ -2963,23 +2846,16 @@ odm/etc/sensors/config/sx937x_reg_0.json
 odm/etc/sensors/config/vi5300_tof_0.json
 odm/etc/vintf/manifest/miaon_frame.xml
 odm/etc/vintf/manifest/vendor.xiaomi.camera.aon-impl.xml
-odm/etc/vintf/manifest/vendor.xiaomi.sensor.citsensorservice.aidl.xml
-odm/lib64/libmiSensorCtrl.so
 
 # VINTF
 odm/etc/vintf/manifest.xml:odm/etc/vintf/manifest/android.hardware.contexthub-service.qmi.xml
-odm/lib64/sensors.touch.detect.so
 
 # Touch
-odm/bin/hw/vendor.xiaomi.hw.touchfeature-service
 odm/bin/toucheventcheck
-odm/etc/init/vendor.xiaomi.hw.touchfeature-service.rc
 odm/etc/touch/dynamicrate.json
 odm/etc/touch/gameturbotool-control.json
 odm/etc/touch/gameturbotool-fastinput.json
 odm/etc/touch/gameturbotool.json
-odm/etc/vintf/manifest/vendor.xiaomi.hw.touchfeature-service.xml
-odm/lib64/libtensorflowlite_touch_c.so
 odm/lib64/libtouchreport.so
 odm/lib64/libtouchreport_alg.so
 odm/lib64/libtouchreport_hal.so
