@@ -20,6 +20,9 @@ $(call inherit-product-if-exists, device/xiaomi/miuicamera-pudding/miuicamera.mk
 # Dolby
 $(call inherit-product-if-exists, hardware/hellodolby/hellodolby.mk)
 
+# Optional XiaomiParts
+$(call inherit-product-if-exists, device/xiaomi/pudding-parts/parts.mk)
+
 # Display
 PRODUCT_PACKAGES += \
     display_id_4630946555188253075.xml \
@@ -41,8 +44,7 @@ PRODUCT_PACKAGES += \
     SettingsProviderResPudding \
     SettingsResPudding \
     SystemUIResPudding \
-    WifiResPudding \
-    XiaomiPartsResPudding
+    WifiResPudding
 
 # Vibrator
 PRODUCT_PACKAGES += \
