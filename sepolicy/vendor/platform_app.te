@@ -1,0 +1,2 @@
+allow platform_app_all hal_vibrator_default:binder { call transfer };
+allow platform_app_all hal_vibrator_tuner_service:service_manager { find };

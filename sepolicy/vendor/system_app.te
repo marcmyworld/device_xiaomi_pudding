@@ -1,0 +1,2 @@
+allow system_app hal_vibrator_default:binder { transfer };
+allow system_app hal_vibrator_tuner_service:service_manager { find };

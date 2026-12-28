@@ -1,0 +1,2 @@
+# IVibratorTuner AIDL service exposed by vibratorfeature-wrapper
+type hal_vibrator_tuner_service, hal_service_type, protected_service, service_manager_type;

@@ -1,0 +1,4 @@
+# vibratorfeature-wrapper exposes IVibratorTuner/default to XiaomiParts (platform_app / system_app)
+allow hal_vibrator_default hal_vibrator_tuner_service:service_manager { add find };
+allow hal_vibrator_default platform_app_all:binder { call transfer };
+allow hal_vibrator_default system_app:binder { call transfer };

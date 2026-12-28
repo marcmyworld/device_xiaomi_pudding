@@ -1,0 +1,2 @@
+# IVibratorTuner AIDL service exposed by vibratorfeature-wrapper
+vendor.xiaomi.hardware.vibratortuner.IVibratorTuner/default                  u:object_r:hal_vibrator_tuner_service:s0

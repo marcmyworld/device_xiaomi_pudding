@@ -17,6 +17,9 @@ TARGET_FS_CONFIG_GEN += $(DEVICE_PATH)/configs/fs/config.fs
 # VINTF
 DEVICE_FRAMEWORK_COMPATIBILITY_MATRIX_FILE += $(DEVICE_PATH)/configs/vintf/device_framework_matrix.xml
 
+# Sepolicy
+BOARD_VENDOR_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy/vendor
+
 # Display
 TARGET_SCREEN_DENSITY := 520
 
